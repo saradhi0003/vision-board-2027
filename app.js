@@ -321,7 +321,9 @@
       if (!pin && (draft ? i === 2 : i === 0)) node.setAttribute("aria-current","step");
       else node.removeAttribute("aria-current");
     });
-    $("#gate-track").classList.toggle("written",!!pin);
+    const track = $("#gate-track");
+    track.classList.toggle("written", !!pin);
+    track.classList.toggle("awaiting", !!draft && !pin);
     $("#approve-button").disabled = !draft || !!pin || writePending;
     $("#decline-button").disabled = !draft || writePending;
     $("#done-button").disabled = !pin || writePending;
@@ -657,9 +659,9 @@
   }
   const PHOTO=1.04;
   function placeTouchTarget() {
-    const space=$("#human-space").getBoundingClientRect();if(!space.width)return;
+    const space=$("#human-frame");if(!space.width)return;
     const k=Math.max(space.width/1672,space.height/941)*PHOTO,w=1672*k,h=941*k,panel=$("#opening-panel");
-    panel.style.setProperty("--touch-x",(w*.6395+(space.width-w)*.54)+"px");panel.style.setProperty("--touch-y",(h*.3785+(space.height-h)*.5)+"px");
+    panel.style.setProperty("--touch-x",(w*.781+(space.width-w)*.695)+"px");panel.style.setProperty("--touch-y",(h*.331+(space.height-h)*.5)+"px");
   }
   function show(el,amount) {
     const v=Math.round(amount*100)/100;if(el.shown===v)return;el.shown=v;
@@ -674,6 +676,14 @@
     show($("#chapter-tabs"),ease(span(now,2.7,3)));
     if(inWorld&&active&&now<3)$("#film-skip").style.setProperty("--progress",Math.min(1,now/3));
     show($("#film-skip"),inWorld&&active?ease(span(now,.12,.4))*(1-ease(span(now,2.55,2.8))):0);
+    // The photograph stays sharp at rest. Match the sun to the opening in the arches.
+    const panel=$("#opening-panel"), reveal=inWorld?ease(span(s,.015,.68)):0;
+    if(panel.reveal!==reveal){
+      panel.reveal=reveal;
+      panel.style.setProperty("--iris",reveal*125+"vmax");
+      panel.style.setProperty("--push",1+reveal*.19);
+      panel.classList.toggle("through",reveal===1);
+    }
     let veil=0,cover=0;
     const time=performance.now(),dt=Math.min(.1,(time-followed)/1000),worldOn=document.body.classList.contains("world-on");followed=time;
     if(inWorld) {
@@ -762,10 +772,11 @@
     if(inWorld&&!document.body.classList.contains("world-on")) {
       const request=++openingRequest;
       $("#opening-panel").classList.add("waiting");
-      await Promise.race([worldReady,new Promise(done=>setTimeout(done,6000))]);
+      // A prepared world is usable before its two-frame visual reveal.
+      const ready=await Promise.race([worldReady,new Promise(done=>setTimeout(()=>done(false),6000))]);
       $("#opening-panel").classList.remove("waiting");
       if(request!==openingRequest)return;
-      if(!document.body.classList.contains("world-on"))useWorld(false);
+      if(!ready)useWorld(false);
     }
     if(!inWorld){goToChapter(0);return;}
     // The touch, five lights, the gate, and through.
@@ -797,9 +808,8 @@
     follow(story());
     if(!on||!window.VisionWorld)return;
     worldReady=window.VisionWorld.prepare({
-      canvas:$("#world"),names:shortNames,scale:PHOTO,story,onFrame:follow,
+      canvas:$("#world"),names:shortNames,story,onFrame:follow,
       visible:()=>window.scrollY<boardTop,
-      photoRect:()=>{const s=$("#human-space");return {left:0,top:0,width:s.offsetWidth,height:s.offsetHeight};},
       onLost:()=>{if(inWorld)useWorld(false);}
     }).then(ok=>{
       if(!ok||!inWorld)return ok;
@@ -913,15 +923,15 @@
   }
   function drawWallpaper(ctx,images) {
     const w=1080,h=1350,margin=28,gap=12,inner=w-margin*2;
-    ctx.fillStyle="#0d0d0f";ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#f5f6ef";ctx.fillRect(0,0,w,h);
     const halo=ctx.createRadialGradient(w*.85,24,0,w*.85,24,w*.8);
     halo.addColorStop(0,"rgba(183,137,55,.2)");halo.addColorStop(1,"rgba(0,0,0,0)");
     ctx.fillStyle=halo;ctx.fillRect(0,0,w,130);
     ctx.strokeStyle="rgba(234,214,158,.18)";ctx.lineWidth=1;
     for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(930,30,145+i*64,40+i*23,-.38,0,Math.PI*2);ctx.stroke();}
-    ctx.fillStyle="#f6f1e7";ctx.font='47px "Fraunces Local", Georgia';
+    ctx.fillStyle="#103934";ctx.font='47px "Fraunces Local", Georgia';
     ctx.fillText("2027 Living Vision Board",margin,64);
-    ctx.fillStyle="#d8ccba";ctx.font="21px Arial";ctx.fillText("Five Pillars for a Deliberate Year",margin,100);
+    ctx.fillStyle="#36554f";ctx.font="21px Arial";ctx.fillText("Five Pillars for a Deliberate Year",margin,100);
     ctx.fillStyle="#c9a227";ctx.fillRect(margin,117,inner,1);
     const top=132,row=315,lowerY=top+row*2+gap*2,lowerH=h-lowerY-margin;
     const left=Math.round((inner-gap)*7/12),right=inner-gap-left;

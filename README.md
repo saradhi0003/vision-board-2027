@@ -23,8 +23,8 @@ The opening shortcut takes you straight to Draft my next step. It moves focus to
 
 The whole site is one page and one camera. How far the page is scrolled is where you are in the story, so nothing cuts, fades to white or changes view: the camera only ever moves forward through a single world.
 
-1. **The touch.** The opening photograph has real depth. The camera moves past his shoulder and along his arm, and the ring he touches opens.
-2. **The hall.** Inside it, a real 3D figure with a recorded human walk goes down a hall of golden rings. Five lights come on as he passes, one per pillar: Trust, Ship, Share, Presence, Compound.
+1. **The touch.** The opening is an original daylight still. A circular reveal expands from the light at his fingertip into the real-time scene.
+2. **The hall.** A rigged 3D figure walks between golden rings in a sunlit river valley. The cliffs are a photographic backdrop. A water shader adds ripples and soft reflections. Five lights come on as he passes, one per pillar: Trust, Ship, Share, Presence, Compound.
 3. **The gate.** The five lights go down, the gate opens on the first pillar and he walks through. The camera follows him in.
 4. **The pillars.** Each artwork is a space with depth. To reach the next one, the camera flies between the golden shapes in front while the far parts of the picture give way to the next world. One small light leads the way from picture to picture.
 5. **The room.** He stands in front of all five pictures. Keep scrolling and the board arrives on the same page.
@@ -44,11 +44,11 @@ Each chapter keeps its original artwork, exact vision moment, Q1–Q4 milestone 
 - `app.js` — the pillar copy, shared progress, the scroll journey, celebrations, read-only recommendation logic, explicit approval and wallpaper export.
 - `world.js` — the 3D world, bundled with three.js. Its readable source is in `src/`.
 - `assets/art-1.webp` to `art-5.webp` — the five supplied artworks. The `-large` files are the same pictures for bigger screens; `-depth` and `-back` files describe how far away each part is and what lies behind it.
-- `assets/human.webp` — the original opening still. `human-man` and `human-plate` are the same still separated into the protagonist and the room.
+- `assets/river.webp` and `assets/valley.webp` — the opening and river environment. The older human images are retained for reference.
 - `assets/man.glb` and `man-*.webp` — the walking figure.
 - `assets/offline.js` — a packed copy of the pictures, used only when `index.html` is opened straight from a folder, where browsers do not let 3D pages read image files.
 - `assets/Fraunces-Regular.ttf` — display serif.
-- `assets/social-preview.jpg` (1200 × 630) and `assets/cover.jpg` (1800 × 1200) — submission visuals.
+- `assets/social-preview.jpg` (1200 × 630) and `assets/cover.jpg` (1800 × 1200) — earlier dark edition visuals. The current social image is `assets/river.webp`.
 
 ## Licences
 
@@ -60,7 +60,7 @@ Each chapter keeps its original artwork, exact vision moment, Q1–Q4 milestone 
 
 The collage puts Trusted AI Architecture in a seven-column, two-row focal tile. Shipping Real Products and Open Source & Community are stacked beside it, while Health & Family Presence and Long-Term Compounding sit below in narrower and wider tiles respectively. Smaller screens use an art-led single-column layout. The title and a short excerpt of the supplied moment appear over each artwork. The details dialog uses the original moment, every quarterly milestone and daily habit exactly as supplied. The timeline has separately authored two-to-four-word labels for compactness.
 
-The board opens with a dimensional artwork scene, a cinematic title entrance. Behind the board, a responsive Canvas 2D scene renders a receding gold perspective grid, three orbital planes, subtle light and depth-separated particles. A pointer steers the background; scroll moves through its perspective. The collage unfolds as artwork enters the viewport, with staggered transitions, art-only cursor parallax and gentle perspective tilt. The full-width mobile or two-column desktop detail folio exposes the vision, daily habit and milestones, with previous/next chapter navigation. The approval track pulses until a human confirms; the final connection appears only after approval. Milestone marks animate, and the timeline lights adjacent points.
+The board opens on a daylight river scene with a cinematic title entrance. Behind the board, a responsive Canvas 2D scene renders a receding gold perspective grid, three orbital planes, subtle light and depth-separated particles. A pointer steers the background; scroll moves through its perspective. The collage unfolds as artwork enters the viewport, with staggered transitions, art-only cursor parallax and gentle perspective tilt. The full-width mobile or two-column desktop detail folio exposes the vision, daily habit and milestones, with previous/next chapter navigation. The approval track pulses until a human confirms; the final connection appears only after approval. Milestone marks animate, and the timeline lights adjacent points.
 
 The board shows four small progress dots per tile and a count in the year section, not a readiness dashboard. Filters and Focus Mode remain available. The opening can always be bypassed using Open board, Skip intro, or reduced motion. Audio is disabled by default and is activated only by user interaction.
 
@@ -93,6 +93,25 @@ Native checkboxes in the timeline and details drawer synchronize immediately. Go
 
 ## Checks
 
-Tested in Chromium at desktop and phone sizes: the whole journey by click and by scroll, Next and Previous, the numbered tabs, arrow keys, Escape, Skip intro, taking over with the wheel, resizing on the way, Motion off, the reduced-motion setting and a browser without WebGL. Also checked: milestones, the approval steps, saving across reloads, the wallpaper download, the one-page print layout (saved as PDF), opening the page straight from a folder, page widths from 320 to 1440 pixels, and automated WCAG A/AA scans of the opening, a pillar and the board. Not tested: Safari, Firefox and physical phones.
+Baseline checks before the daylight revision, in Chromium at desktop and phone sizes: the whole journey by click and by scroll, Next and Previous, the numbered tabs, arrow keys, Escape, Skip intro, taking over with the wheel, resizing on the way, Motion off, the reduced-motion setting and a browser without WebGL. Also checked: milestones, the approval steps, saving across reloads, the wallpaper download, the one-page print layout (saved as PDF), opening the page straight from a folder, page widths from 320 to 1440 pixels, and automated WCAG A/AA scans of the opening, a pillar and the board. Not tested: Safari, Firefox and physical phones.
 
-The board was built with OpenAI. The 3D journey was added with other tools.
+The board was built with OpenAI. The original 3D journey was made with other tools. OpenAI created the daylight imagery and updated the renderer, movement and interactions.
+
+## Reviewing cinematic movement
+
+The river walk tracks the actor by distance along the path. The shoulder camera crosses the centre line before lifting toward the gate. A moving reflection follows the arches and the gate opens in concentric bands. Each artwork has its own set of light positions in `src/world.js`. Try scrolling backward through a transition. The camera and light should retrace the same path apart from the slow ambient drift.
+
+The small gate between Your yes and Written reads the existing draft and pin state. Draft holds the light at Your yes. Decline returns it to the start. Only a pin opens the gate. Motion off shows the result immediately.
+
+### Renderer maintenance
+
+No build is needed to use the site. To edit the renderer, use a temporary directory outside the repository for the development tools. From the repository root on macOS or Linux with Node 22.12+:
+
+```sh
+node tests/stride.mjs
+tools_dir=$(mktemp -d)
+npm install --prefix "$tools_dir" --no-audit --no-fund three@0.180.0 esbuild@0.25.12
+NODE_PATH="$tools_dir/node_modules" "$tools_dir/node_modules/.bin/esbuild" src/world.js --bundle --minify --legal-comments=none --outfile=world.js
+```
+
+Commit the readable sources and regenerated bundle together. Keep the licence files in assets. The stride test checks simulated travel at 30, 60 and 120 updates per second, reverse scrubbing, stops and jumps. It does not measure rendering speed or verify foot contact on a physical device.
