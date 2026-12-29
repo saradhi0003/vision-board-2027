@@ -12,20 +12,19 @@ import { PORTAL, Stage } from "./hall.js";
 import { createSound } from "./sound.js";
 
 export const HOLD = .34;
-const RING = { u: 1078.2 / 1672, v: 360.6 / 941, r: 114.4, tall: 1.111, tilt: .197, d: .062 };
 // Where each picture's subject sits, where the camera dives, and where its light rests.
 const LOOKS = [
-  { focus: [.53, .5], size: .94, dive: [.40, .56], lamp: [.36, .30, 2.5], near: 2.5, far: 8, soft: .27 },
-  { focus: [.57, .5], dive: [.55, .40], lamp: [.60, .34, 2.6], near: 2.3, far: 8 },
-  { focus: [.5, .5], dive: [.70, .58], lamp: [.66, .40, 2.3], near: 2.4, far: 7.5 },
-  { focus: [.46, .5], dive: [.44, .60], lamp: [.80, .36, 6], near: 2.2, far: 13, keep: true, soft: .42, dusk: .75, reach: 2.6, form: 0 },
-  { focus: [.73, .5], dive: [.70, .40], lamp: [.70, .24, 2.9], near: 2.4, far: 8, reach: 2.5 }
+  { focus: [.53, .5], size: .94, dive: [.40, .56], lampZ: 2.5, near: 2.5, far: 8, soft: .27 },
+  { focus: [.57, .5], dive: [.55, .40], lampZ: 2.6, near: 2.3, far: 8 },
+  { focus: [.5, .5], dive: [.70, .58], lampZ: 2.3, near: 2.4, far: 7.5 },
+  { focus: [.46, .5], dive: [.44, .60], lampZ: 6, near: 2.2, far: 13, keep: true, soft: .42, dusk: .75, reach: 2.6, form: 0 },
+  { focus: [.73, .5], dive: [.70, .40], lampZ: 2.9, near: 2.4, far: 8, reach: 2.5 }
 ];
 
 const sound = createSound();
-let renderer, canvas, options, photo, reliefs = [], stage, dust, spark, sparkScene, running = false, frameId = 0, ready = null;
+let renderer, canvas, options, reliefs = [], stage, dust, spark, sparkScene, running = false, frameId = 0, ready = null;
 let story = 0, target = 0, speed = 0, clock = 0, before = 0, slow = 0, ratio = 1, stale = false;
-const size = { w: 1, h: 1, tall: false }, look = { x: 0, y: 0, tx: 0, ty: 0 }, camera = new PerspectiveCamera(38, 1, .05, 90), tmp = new Vector3(), flat = new OrthographicCamera(-1, 1, 1, -1, 0, 5);
+const size = { w: 1, h: 1, tall: false }, look = { x: 0, y: 0, tx: 0, ty: 0 }, camera = new PerspectiveCamera(38, 1, .05, 90), flat = new OrthographicCamera(-1, 1, 1, -1, 0, 5);
 
 function source(name) { const packed = window.WORLD_FILES; return packed && packed[name] ? packed[name] : "assets/" + name; }
 function picture(name) { return new Promise((done, fail) => { const i = new Image(); i.decoding = "async"; i.onload = () => done(i); i.onerror = () => fail(new Error("Could not load " + name)); i.src = source(name); }); }
@@ -64,11 +63,6 @@ function resize() {
   size.w = Math.max(1, canvas.clientWidth || innerWidth); size.h = Math.max(1, canvas.clientHeight || innerHeight); size.tall = size.w < 761 || size.w / size.h < .9;
   const most = Math.sqrt((size.tall ? 1.05e6 : 2.1e6) / (size.w * size.h)); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, most) * ratio); renderer.setSize(size.w, size.h, false);
 }
-// The untouched photograph sits exactly where the page's own <img> would put it.
-function photoRect() {
-  const r = options.photoRect(), k = Math.max(r.width / 1672, r.height / 941) * (options.scale || 1), w = 1672 * k, h = 941 * k;
-  return { cx: r.left + (r.width - w) * .54 + w / 2, cy: r.top + (r.height - h) * .5 + h / 2, h, w };
-}
 function restRect(i) {
   const f = LOOKS[i].focus, k = LOOKS[i].size || 1;
   if (size.tall) { const h = Math.max(size.h * .62, size.w * 1.12 * .75), w = h * 4 / 3; return { h, w, cx: size.w * .5 - (f[0] - .5) * w * .8, cy: 40 + h * .5 }; }
@@ -78,19 +72,43 @@ function coverRect(look) { const h = Math.max(size.h, size.w * .75) * 1.34, w = 
 const mix = (a, b, t) => ({ cx: lerp(a.cx, b.cx, t), cy: lerp(a.cy, b.cy, t), h: lerp(a.h, b.h, t), w: lerp(a.w, b.w, t) });
 
 // phase: -1 just appearing far ahead, 0 at rest, 1 flown through. `held` drifts forward while the words are read.
+// Screen-space landmarks on the original 4:3 art. Each arrival follows
+// a different shape. Scrubbing backwards retraces the same path.
+const accents = [
+  [[.25,.61], [.32,.39], [.51,.25]], // lattice
+  [[.26,.55], [.43,.40], [.58,.27]], // three glass bevels
+  [[.29,.50], [.45,.39], [.63,.45], [.81,.25]], // bridge
+  [[.67,.41], [.74,.37], [.80,.36]], // sunrise
+  [[.56,.57], [.68,.43], [.79,.24], [.77,.18]] // stairs to fern
+];
+function accent(i, phase) {
+  const points = accents[i];
+  const t = smooth(span(phase, -.52, 0)) * (points.length - 1);
+  const j = Math.min(points.length - 2, Math.floor(t)), mix = smooth(t - j);
+  return [lerp(points[j][0], points[j + 1][0], mix), lerp(points[j][1], points[j + 1][1], mix)];
+}
 function drawRelief(i, phase, held = 0) {
   const r = reliefs[i], l = LOOKS[i], u = r.shared, rest = restRect(i), cover = coverRect(l.dive), a = Math.abs(phase), go = Math.max(phase, 0);
   const rect = mix(rest, cover, phase > 0 ? smoother(span(phase, 0, .6)) : .55 * smooth(a));
   const travel = phase > 0 ? .3 + (l.reach || 3.3) * Math.pow(phase, 1.6) : lerp(held * .3, -1.5, Math.pow(a, 1.4));
-  const sway = 1 - .4 * a; r.aim(camera, rect, size, travel, { x: (look.x * .13 + Math.sin(clock * .23) * .04) * sway, y: (-look.y * .08 + Math.sin(clock * .31) * .025) * sway });
+  // A lateral dolly across the bench, a vertical climb up the stairs.
+  // Return to the original framing at both endpoints and keep the sea level.
+  const arc = Math.sin(Math.PI * a) * (size.tall ? .55 : 1);
+  const dx = [.09, -.17, .08, -.025, .02][i] * arc;
+  const dy = [.03, 0, -.04, 0, -.14][i] * arc;
+  const sway = 1 - .4 * a; r.aim(camera, rect, size, travel, { x: dx + (look.x * .13 + Math.sin(clock * .23) * .04) * sway, y: dy + (-look.y * .08 + Math.sin(clock * .31) * .025) * sway });
   u.cut.value = phase > 0 ? lerp(-u.soft.value, 1 + u.soft.value, Math.pow(span(phase, .04, .92), .8)) : -1; u.fade.value = smooth(span(phase, .02, .3)) * (l.keep ? 0 : 1);
   u.exposure.value = phase < 0 ? smooth(span(phase, -.97, -.4)) : 1 - (l.dusk || 0) * smooth(span(go, .1, .6)); u.drop.value = size.tall ? 3 : 1;
-  const [lu, lv, lz] = l.lamp, far = smooth(a), sink = phase > 0 ? far : 0, rise = phase < 0 ? far : 0;
+  const [lu, lv] = accent(i, phase), lz = l.lampZ, far = smooth(a), sink = phase > 0 ? far : 0, rise = phase < 0 ? far : 0;
   r.light(lerp(lerp(lu + Math.sin(clock * .35) * .05 + look.x * .09, l.dive[0], sink), .5, rise), lerp(lerp(lv + Math.cos(clock * .28) * .04 + look.y * .07, l.dive[1], sink), .5, rise), lerp(lz, r.far * .9, far), 1.1 * (1 - .5 * rise));
   renderer.render(r.scene, camera);
 }
 // One small light leads the whole way: from his fingertip, through the hall, to each picture in turn.
-function sparkAt(i) { const l = LOOKS[i], q = restRect(i); return [q.cx + (l.lamp[0] + Math.sin(clock * .35) * .03 - .5) * q.w, q.cy + (l.lamp[1] + Math.cos(clock * .28) * .025 - .5) * q.h]; }
+function sparkAt(i) {
+  const [x, y] = accent(i, 0), q = restRect(i);
+  return [q.cx + (x + Math.sin(clock * .35) * .018 - .5) * q.w,
+    q.cy + (y + Math.cos(clock * .28) * .015 - .5) * q.h];
+}
 function drawSpark(s) {
   let from, to, p, power = 1, scale = size.tall ? 74 : 104;
   if (s < 2.05) return;
@@ -101,19 +119,9 @@ function drawSpark(s) {
   spark.position.set(lerp(from[0], to[0], p) - size.w / 2, size.h / 2 - lerp(from[1], to[1], p) + arc * size.h * .07, -1); spark.scale.set(scale, scale, 1); spark.material.opacity = power * (.8 + .1 * Math.sin(clock * 2.1));
   flat.left = -size.w / 2; flat.right = size.w / 2; flat.top = size.h / 2; flat.bottom = -size.h / 2; flat.updateProjectionMatrix(); renderer.render(sparkScene, flat);
 }
-function drawPhoto(p) {
-  const zoom = Math.exp(2.45 * p), rest = photoRect(), z = photo.depthToZ(RING.d);
-  photo.aim(camera, rest, size, z * (1 - 1 / zoom), { x: (look.x * .09 + Math.sin(clock * .2) * .03) / zoom, y: (-look.y * .05) / zoom });
-  const u = photo.shared, ring = photo.project(camera, RING.u, RING.v, RING.d, size, tmp), open = smooth(span(p, .06, .5));
-  u.air.value = 0; u.feather.value = size.tall ? .13 * (1 - smooth(span(p, .02, .2))) + .0001 : .0001; u.iris.value.set(p > .004 ? Math.max(.001, open * 1.0) : 0, RING.tilt, .95 * smooth(span(p, 0, .12)) * (1 - span(p, .5, .75))); u.exposure.value = 1; u.cut.value = -1;
-  photo.light(.6 + look.x * .05, .4, 2.9, .5 + .35 * smooth(span(p, 0, .3)));
-  const r = RING.r / 941 * rest.h * (z / Math.max(.05, ring.dist)); u.hole.value.set(ring.x, size.h - ring.y, r, r * RING.tall); u.dpr.value = renderer.getPixelRatio();
-  // The hall is seen through the ring, so it shares the ring's place and scale until the ring has passed.
-  return { cx: ring.x, cy: ring.y, r };
-}
-function hallCamera(s, ring) {
-  const full = size.h * (size.tall ? 1.02 : 1.42), f = ring ? 1 / Math.pow(Math.pow(1 / full, 3) + Math.pow(1 / (ring.r * 2.5), 3), 1 / 3) : full, k = ring ? smooth(clamp(f / full)) : 1;
-  const cx = ring ? lerp(ring.cx, size.w / 2, smooth(span(k, .7, 1))) : size.w / 2, cy = ring ? lerp(ring.cy, size.h * .5, smooth(span(k, .7, 1))) : size.h * .5, n = .05;
+function hallCamera(s) {
+  const f = size.h * (size.tall ? 1.02 : 1.42);
+  const cx = size.w / 2, cy = size.h / 2, n = .05;
   camera.projectionMatrix.makePerspective(-cx / f * n, (size.w - cx) / f * n, cy / f * n, -(size.h - cy) / f * n, n, 90); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   const free = smooth(span(s, .7, 1.2)) * (1 - .5 * span(s, 2.3, 3));
   camera.position.set(stage.camX(s) + look.x * .16 * free + Math.sin(clock * .5) * .012, stage.camY(s) - look.y * .07 * free + Math.sin(clock * .8) * .006, stage.camZ(s));
@@ -127,14 +135,11 @@ function roomCamera(p) {
 function draw(dt) {
   const s = story; renderer.setClearColor("#050403", 1); renderer.clear();
   const over = () => renderer.clearDepth();
-  if (s < 1) {
-    const ring = drawPhoto(s);
-    const eye = camera.projectionMatrix.clone(), at = camera.position.clone();
-    if (s > .004) { hallCamera(s, ring); stage.drawHall(s, dt, size.tall, camera, size.w / size.h); renderer.render(stage.hall, camera); over(); }
-    camera.projectionMatrix.copy(eye); camera.projectionMatrixInverse.copy(eye).invert(); camera.position.copy(at); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(); renderer.render(photo.scene, camera);
-  } else if (s < 3) {
+  if (s < 3) {
+    // At rest the opaque opening photograph covers the canvas.
+    if (s <= .015) return;
     if (s > 2) { drawRelief(0, s - 3); over(); }
-    hallCamera(s); stage.drawHall(s, dt, size.tall, camera, size.w / size.h); renderer.render(stage.hall, camera);
+    hallCamera(s); stage.drawHall(s, dt, size.tall, camera, size.w / size.h, clock); renderer.render(stage.hall, camera);
   } else if (s < 8) {
     const i = Math.min(4, Math.floor(s - 3)), f = s - 3 - i, p = span(f, HOLD, 1);
     if (p > 0) { if (i < 4) drawRelief(i + 1, p - 1); else { roomCamera(p); stage.drawRoom(p, dt, size.tall, size); renderer.render(stage.room, camera); } over(); }
@@ -165,22 +170,27 @@ function prepare(given) {
     canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); stop(); given.onLost(); });
     await unpack();
     const large = size.w > 760 && !size.tall && !given.small ? "-large" : "", detail = large ? 1 : .72;
-    const [art, depth, back, glb, body, head, hair] = await Promise.all([
-      Promise.all(["human-plate.webp", ...[1, 2, 3, 4, 5].map(i => `art-${i}${large}.webp`)].map(n => texture(n))),
-      Promise.all(["human", "art-1", "art-2", "art-3", "art-4", "art-5"].map(n => texture(n + "-depth.webp", { color: false, mips: false }))),
-      Promise.all(["art-1-back", "art-2-back", "art-3-back", "art-4-back", "art-5-back", "human-man"].map(n => texture(n + ".webp", { mips: n === "human-man" }))),
+    const ids = [1, 2, 3, 4, 5];
+    const [art, depth, back, valley, glb, body, head, hair] = await Promise.all([
+      Promise.all(ids.map(i => texture(`art-${i}${large}.webp`))),
+      Promise.all(ids.map(i => texture(`art-${i}-depth.webp`, { color: false, mips: false }))),
+      Promise.all(ids.map(i => texture(`art-${i}-back.webp`, { mips: false }))),
+      texture("valley.webp"),
       binary("man.glb").then(b => new GLTFLoader().parseAsync(b, "")), texture("man-body.webp"), texture("man-head.webp"), texture("man-hair.webp"),
       document.fonts && document.fonts.load ? document.fonts.load('400 176px "Fraunces Local"').catch(() => null) : null
     ]);
-    photo = new Relief({ art: art[0], depth: depth[0], ratio: 1672 / 941, near: 3, far: 7.5, detail: .5, feather: .0001, air: 0, target: [RING.u, RING.v], card: { map: back[5], depth: .62, box: [520 / 1672, 1 - 912 / 941, 536 / 1672, 752 / 941] } });
-    photo.shared.base.value = .86;
-    reliefs = LOOKS.map((l, i) => new Relief({ art: art[i + 1], depth: depth[i + 1], back: back[i], ratio: 4 / 3, near: l.near, far: l.far, detail, target: l.dive, soft: l.soft, key: l.key, form: l.form }));
-    stage = new Stage(renderer, given.names, glb, { body, head, hair }, art.slice(1)); stage.onStep = () => { if (story > .9 && story < 2.9) sound.step(); };
+    reliefs = LOOKS.map((l, i) => new Relief({ art: art[i], depth: depth[i], back: back[i], ratio: 4 / 3, near: l.near, far: l.far, detail, target: l.dive, soft: l.soft, key: l.key, form: l.form }));
+    stage = new Stage(renderer, given.names, glb, { body, head, hair }, art, valley); stage.onStep = () => { if (story > .9 && story < 2.9) sound.step(); };
     dust = makeDust(); sparkScene = new Scene(); spark = new Sprite(new SpriteMaterial({ map: stage.tex.spot, blending: AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, color: "#ffd9a0" })); sparkScene.add(spark);
-    // Everything is drawn once out of sight, so nothing has to be built in the middle of a move.
+    // Compile each scene type once. Pillars share the same relief shader.
+    // Upload their remaining textures without redrawing four full transitions.
     const fullRatio = ratio;
     ratio = .32; resize();
-    for (const s of [.4, 1.5, 2.6, 3.7, 4.7, 5.7, 6.7, 7.8]) { story = s; draw(0); await new Promise(r => setTimeout(r)); }
+    for (const s of [.4, 2.6, 7.8]) { story = s; draw(0); await new Promise(r => setTimeout(r)); }
+    for (let i = 2; i <= 4; i++) {
+      renderer.initTexture(depth[i - 1]);
+      renderer.initTexture(back[i - 1]);
+    }
     ratio = fullRatio; // start() restores full size before the first visible frame.
     story = target = given.story(); return true;
   })().catch(error => { given.onLost(error); return false; });
