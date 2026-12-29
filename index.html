@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230B0D11%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22none%22 stroke=%22%23D9B36C%22 stroke-width=%222%22/></svg>" />
+  <title>2027 Living Vision Board</title>
+  <meta name="description" content="An interactive 2027 vision board of five pillars: trusted AI architecture, shipping real products, open source and community, health and family presence, and long-term compounding." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div class="masthead-copy">
+        <p class="eyebrow">A living board for the year ahead</p>
+        <h1>2027 Living Vision Board</h1>
+        <p class="subtitle">Five Pillars for a Deliberate Year</p>
+      </div>
+      <div class="readiness" aria-live="polite">
+        <div class="readiness-top">
+          <span>2027 Readiness</span>
+          <strong id="readiness-value">0%</strong>
+        </div>
+        <div class="readiness-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="readiness-progress">
+          <div class="readiness-fill" id="readiness-bar"></div>
+        </div>
+        <p class="readiness-note" id="readiness-note">0 of 20 milestones marked</p>
+      </div>
+    </header>
+
+    <div class="toolbar" role="toolbar" aria-label="Board controls">
+      <div class="filters" role="group" aria-label="Filter pillars">
+        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">All Pillars</button>
+        <button type="button" class="chip" data-filter="craft" aria-pressed="false">Craft &amp; Builders</button>
+        <button type="button" class="chip" data-filter="life" aria-pressed="false">Life &amp; Compounding</button>
+      </div>
+      <div class="actions">
+        <button type="button" class="chip" id="focus-toggle" aria-pressed="false">Focus Mode</button>
+        <button type="button" class="btn-gold" id="wallpaper-btn">Download 4:5 Wallpaper</button>
+        <button type="button" class="btn-ghost" id="print-btn">Print / PDF</button>
+      </div>
+    </div>
+
+    <main class="board" id="board">
+      <button type="button" class="tile tile-hero" data-id="trusted-ai" data-group="craft">
+        <img src="assets/theme-1-trusted-ai.png" alt="Golden architectural lattice and glass blueprint arc in a dark studio" />
+        <span class="tile-shade"></span>
+        <span class="tile-copy">
+          <span class="eyebrow">Craft · 01</span>
+          <span class="tile-title">Trusted AI Architecture</span>
+          <span class="tile-moment">Ship governed agents where a person stays in control of every consequential action.</span>
+          <span class="tile-open">Open pillar</span>
+        </span>
+      </button>
+
+      <button type="button" class="tile tile-hero" data-id="shipping" data-group="craft">
+        <img src="assets/theme-2-shipping-products.png" alt="Floating obsidian glass cards and a brushed-gold compass on a dark desk" />
+        <span class="tile-shade"></span>
+        <span class="tile-copy">
+          <span class="eyebrow">Build · 02</span>
+          <span class="tile-title">Shipping Real Products</span>
+          <span class="tile-moment">Take one personal product from prototype to something used on an ordinary day.</span>
+          <span class="tile-open">Open pillar</span>
+        </span>
+      </button>
+
+      <button type="button" class="tile" data-id="opensource" data-group="craft">
+        <img src="assets/theme-3-open-source.png" alt="Interlocking brass bridges and glowing golden constellation nodes" />
+        <span class="tile-shade"></span>
+        <span class="tile-copy">
+          <span class="eyebrow">Community · 03</span>
+          <span class="tile-title">Open Source &amp; Community</span>
+          <span class="tile-moment">Contribute upstream and share practical lessons in public.</span>
+          <span class="tile-open">Open pillar</span>
+        </span>
+      </button>
+
+      <button type="button" class="tile" data-id="health" data-group="life">
+        <img src="assets/theme-4-health-family.png" alt="Golden-hour coastal pine trail overlooking a calm ocean at sunrise" />
+        <span class="tile-shade"></span>
+        <span class="tile-copy">
+          <span class="eyebrow">Life · 04</span>
+          <span class="tile-title">Health &amp; Family Presence</span>
+          <span class="tile-moment">Keep daily movement, calm mornings, and unhurried time with family.</span>
+          <span class="tile-open">Open pillar</span>
+        </span>
+      </button>
+
+      <button type="button" class="tile" data-id="compounding" data-group="life">
+        <img src="assets/theme-5-compounding.png" alt="Golden-lit terraced stone steps and a golden botanical spiral" />
+        <span class="tile-shade"></span>
+        <span class="tile-copy">
+          <span class="eyebrow">Patience · 05</span>
+          <span class="tile-title">Long-Term Compounding</span>
+          <span class="tile-moment">Practice patient long-horizon investing and steady daily craft.</span>
+          <span class="tile-open">Open pillar</span>
+        </span>
+      </button>
+    </main>
+
+    <footer class="site-foot">
+      <p>Mark a milestone inside any pillar. Readiness updates here and stays on this device.</p>
+    </footer>
+  </div>
+
+  <div class="drawer-root" id="drawer-root" hidden>
+    <div class="backdrop" data-close="true"></div>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" id="drawer">
+      <button type="button" class="drawer-close" id="drawer-close" aria-label="Close pillar">Close</button>
+      <div class="drawer-media">
+        <img id="drawer-image" alt="" />
+      </div>
+      <div class="drawer-body">
+        <p class="eyebrow" id="drawer-eyebrow"></p>
+        <h2 id="drawer-title"></h2>
+        <section>
+          <h3>2027 Moment</h3>
+          <p id="drawer-moment"></p>
+        </section>
+        <section>
+          <h3>Quarterly milestones</h3>
+          <ul class="milestones" id="drawer-milestones"></ul>
+        </section>
+        <section class="habit">
+          <h3>Daily habit cue</h3>
+          <p id="drawer-habit"></p>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <section class="print-sheet" id="print-sheet" aria-hidden="true"></section>
+  <script src="app.js"></script>
+</body>
+</html>
