@@ -62,7 +62,7 @@ function makeDust() {
 
 function resize() {
   size.w = Math.max(1, canvas.clientWidth || innerWidth); size.h = Math.max(1, canvas.clientHeight || innerHeight); size.tall = size.w < 761 || size.w / size.h < .9;
-  const most = Math.sqrt((size.tall ? 1.5e6 : 3.2e6) / (size.w * size.h)); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, most) * ratio); renderer.setSize(size.w, size.h, false);
+  const most = Math.sqrt((size.tall ? 1.05e6 : 2.1e6) / (size.w * size.h)); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, most) * ratio); renderer.setSize(size.w, size.h, false);
 }
 // The untouched photograph sits exactly where the page's own <img> would put it.
 function photoRect() {
@@ -149,7 +149,7 @@ function tick(now) {
   const dt = before ? Math.min((now - before) / 1000, .1) : .016, raw = before ? now - before : 16; before = now; clock += dt;
   // Give up a little sharpness before giving up smoothness. Resizing empties the canvas, so it only ever
   // happens here, just before the same frame is drawn again.
-  slow = raw > 26 && raw < 900 ? slow + (raw > 55 ? 4 : 1) : Math.max(0, slow - .5); if (slow > 45 && ratio > .5) { ratio *= .82; slow = 0; stale = true; }
+  slow = raw > 32 && !document.hidden ? slow + (raw > 55 ? 4 : 1) : Math.max(0, slow - .5); if (slow >= 16 && ratio > .5) { ratio = Math.max(.5, ratio * .8); slow = 0; stale = true; }
   if (stale) { stale = false; resize(); }
   target = options.story(); const last = story; story = Math.abs(target - story) > 3.2 ? target : damp(story, target, 6.5, dt); if (Math.abs(target - story) < .00004) story = target;
   speed = damp(speed, dt ? (story - last) / dt : 0, 8, dt); look.x = damp(look.x, look.tx, 3, dt); look.y = damp(look.y, look.ty, 3, dt);
@@ -178,7 +178,10 @@ function prepare(given) {
     stage = new Stage(renderer, given.names, glb, { body, head, hair }, art.slice(1)); stage.onStep = () => { if (story > .9 && story < 2.9) sound.step(); };
     dust = makeDust(); sparkScene = new Scene(); spark = new Sprite(new SpriteMaterial({ map: stage.tex.spot, blending: AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, color: "#ffd9a0" })); sparkScene.add(spark);
     // Everything is drawn once out of sight, so nothing has to be built in the middle of a move.
+    const fullRatio = ratio;
+    ratio = .32; resize();
     for (const s of [.4, 1.5, 2.6, 3.7, 4.7, 5.7, 6.7, 7.8]) { story = s; draw(0); await new Promise(r => setTimeout(r)); }
+    ratio = fullRatio; // start() restores full size before the first visible frame.
     story = target = given.story(); return true;
   })().catch(error => { given.onLost(error); return false; });
 }

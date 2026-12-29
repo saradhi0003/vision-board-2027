@@ -672,6 +672,7 @@
     show($("#journey-topbar"),active?1:0);
     show($("#journey-dock"),active?ease(span(now,2.82,3))*(1-ease(span(now,7.42,7.8))):0);
     show($("#chapter-tabs"),ease(span(now,2.7,3)));
+    if(inWorld&&active&&now<3)$("#film-skip").style.setProperty("--progress",Math.min(1,now/3));
     show($("#film-skip"),inWorld&&active?ease(span(now,.12,.4))*(1-ease(span(now,2.55,2.8))):0);
     let veil=0,cover=0;
     const time=performance.now(),dt=Math.min(.1,(time-followed)/1000),worldOn=document.body.classList.contains("world-on");followed=time;
@@ -711,7 +712,8 @@
     keys.forEach((key,i)=>{if(line>=offset(chapterRefs.get(key).section))at=3+i;});
     return line>=offset($("#journey-finale"))?8:at;
   }
-  function halt() {travelling=null;}
+  let openingRequest=0;
+  function halt() {travelling=null;openingRequest++;}
   // legs: [seconds, story] pairs. One smooth curve runs through all of them.
   function travel(legs,done) {
     const first=story();travelling={s:first,at:null,to:legs[legs.length-1][1]};const me=travelling,at=Math.floor(first-3);
@@ -722,8 +724,9 @@
     for(let i=1;i<n-1;i++)slope[i]=d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]);
     const step=now=>{
       if(travelling!==me)return;
-      me.at=me.at===null?{last:now,t:0}:me.at;me.at.t+=Math.min(.1,(now-me.at.last)/1000);me.at.last=now;
-      const t=Math.min(me.at.t,points[n-1][0]);let i=0;while(i<n-2&&t>points[i+1][0])i++;
+      // Anchor travel to elapsed time even when rendering misses frames.
+      if(me.at===null)me.at=now;
+      const t=Math.min((now-me.at)/1000,points[n-1][0]);let i=0;while(i<n-2&&t>points[i+1][0])i++;
       const w=points[i+1][0]-points[i][0],u=(t-points[i][0])/w,u2=u*u,u3=u2*u;
       me.s=(2*u3-3*u2+1)*points[i][1]+(u3-2*u2+u)*w*slope[i]+(3*u2-2*u3)*points[i+1][1]+(u3-u2)*w*slope[i+1];
       jump(scrollFor(me.s));
@@ -757,9 +760,11 @@
     if(travelling||story()>.5&&inWorld)return;
     $("#film-status").textContent="Entering 2027. "+shortNames.join(", ")+".";
     if(inWorld&&!document.body.classList.contains("world-on")) {
+      const request=++openingRequest;
       $("#opening-panel").classList.add("waiting");
       await Promise.race([worldReady,new Promise(done=>setTimeout(done,6000))]);
       $("#opening-panel").classList.remove("waiting");
+      if(request!==openingRequest)return;
       if(!document.body.classList.contains("world-on"))useWorld(false);
     }
     if(!inWorld){goToChapter(0);return;}
@@ -799,7 +804,7 @@
     }).then(ok=>{
       if(!ok||!inWorld)return ok;
       window.VisionWorld.setSound(soundEnabled);window.VisionWorld.start();
-      requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add("world-on")));
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{if(inWorld)document.body.classList.add("world-on");}));
       return ok;
     });
   }
@@ -809,6 +814,13 @@
     $("#film-skip").addEventListener("click",()=>travel([[1.5,3]],land(chapterRefs.get(keys[0]).title)));
     $("#opening-panel").addEventListener("click",event=>{if(!event.target.closest("a"))beginJourney();});
     $("#skip-journey").addEventListener("click",showBoard);
+    $("#try-step").addEventListener("click",event=>{
+      event.preventDefault();
+      showBoard();
+      const draft=$("#draft-button");
+      draft.scrollIntoView({block:"center",behavior:"instant"});
+      draft.focus({preventScroll:true});
+    });
     $("#finale-board").addEventListener("click",descendToBoard);
     $("#journey-home").addEventListener("click",showOpening);
     $("#replay-journey").addEventListener("click",showOpening);
@@ -1041,7 +1053,10 @@
   const cards = [...document.querySelectorAll(".pillar-card")];
   const reveals = [...cards, ...document.querySelectorAll(".year-row:not(.year-quarters)")];
   const hero = document.querySelector(".hero-art");
-  let motion = !reduced.matches, optedOut = false, frame = 0, observer = null;
+  const motionKey = "livingVisionBoard2027.motion";
+  let optedOut = false;
+  try { optedOut = localStorage.getItem(motionKey) === "off"; } catch {}
+  let motion = !reduced.matches && !optedOut, frame = 0, observer = null;
   let w = 0, h = 0, dpr = 1, scroll = 0, targetScroll = 0;
   let pointerX = 0, pointerY = 0, targetX = 0, targetY = 0;
   let lastTime = 0, elapsed = 0, ctx = null;
@@ -1189,7 +1204,11 @@
   }
   for (const button of [toggle,...extraToggles]) {
     button.hidden=false;
-    button.addEventListener("click",()=>{optedOut=motion;setMotion(!motion);});
+    button.addEventListener("click",()=>{
+      optedOut=motion;
+      try { localStorage.setItem(motionKey, optedOut?"off":"on"); } catch {}
+      setMotion(!optedOut);
+    });
   }
   const onPreference=()=>setMotion(!reduced.matches&&!optedOut);
   if(reduced.addEventListener)reduced.addEventListener("change",onPreference);

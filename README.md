@@ -18,6 +18,9 @@ Open `http://localhost:8000` in your browser. On GitHub Pages the relative same-
 
 ## The journey
 
+The opening shortcut takes you straight to Draft my next step. It moves focus to the button and leaves the decision to you. Motion is remembered on this device when storage is available. System reduced motion always takes priority. The line under Skip intro tracks progress to the first pillar.
+
+
 The whole site is one page and one camera. How far the page is scrolled is where you are in the story, so nothing cuts, fades to white or changes view: the camera only ever moves forward through a single world.
 
 1. **The touch.** The opening photograph has real depth. The camera moves past his shoulder and along his arm, and the ring he touches opens.
@@ -92,4 +95,4 @@ Native checkboxes in the timeline and details drawer synchronize immediately. Go
 
 Tested in Chromium at desktop and phone sizes: the whole journey by click and by scroll, Next and Previous, the numbered tabs, arrow keys, Escape, Skip intro, taking over with the wheel, resizing on the way, Motion off, the reduced-motion setting and a browser without WebGL. Also checked: milestones, the approval steps, saving across reloads, the wallpaper download, the one-page print layout (saved as PDF), opening the page straight from a folder, page widths from 320 to 1440 pixels, and automated WCAG A/AA scans of the opening, a pillar and the board. Not tested: Safari, Firefox and physical phones.
 
-The board was built with OpenAI.
+The board was built with OpenAI. The 3D journey was added with other tools.
