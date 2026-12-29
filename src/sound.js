@@ -28,13 +28,12 @@ export function createSound() {
       on = value;
       try { if (on && !ac && !setup()) return; if (!ac) return; if (on) ac.resume(); out.gain.setTargetAtTime(on ? .75 : 0, now(), .12); last = null; } catch (_) { on = false; }
     },
-    step() { if (on && ac) thud(.16); },
-    follow(s, speed) {
+  follow(s, speed) {
       if (!on || !ac) return;
       const v = clamp(Math.abs(speed) * 1.5), t = now();
       windGain.gain.setTargetAtTime(v * .3, t, .12); wind.frequency.setTargetAtTime(240 + v * 900, t, .15); bedGain.gain.setTargetAtTime(s > .15 && s < 9 ? .22 : .05, t, .8);
       if (last !== null) {
-        // Five lights in the hall, then the gate, then one chord per pillar.
+        // The five names on the water, then one chord per pillar.
         for (let i = 0; i < 5; i++) { const at = 1.02 + i * .2; if (last < at && s >= at) { thud(.3 + i * .05); tone(293.7 * Math.pow(2, [0, 2, 4, 7, 9][i] / 12), .09, .02, 1.2, "triangle", i % 2 ? -.5 : .5); } }
         for (let i = 0; i < 6; i++) { const at = 2.78 + i; if (((last < at && s >= at) || (last > at + .5 && s <= at + .5)) && t - lastChord > .7) { lastChord = t; thud(.42); chords[i].forEach((f, k) => tone(f, .075, .25, 3.4, "triangle", k / 2 - .75, k * .05)); } }
       }
