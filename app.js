@@ -21,8 +21,8 @@
     "habit": "Before automating a step, ask who can stop it.",
     "art": "assets/art-1.webp",
     "focal": [
-      0.5,
-      0.48
+      0.4,
+      0.5
     ]
   },
   "products": {
@@ -45,8 +45,8 @@
     "habit": "Finish one small thing a user can touch today.",
     "art": "assets/art-2.webp",
     "focal": [
-      0.5,
-      0.46
+      0.46,
+      0.6
     ]
   },
   "community": {
@@ -69,8 +69,8 @@
     "habit": "Leave one useful note where another builder will find it.",
     "art": "assets/art-3.webp",
     "focal": [
-      0.5,
-      0.43
+      0.35,
+      0.45
     ]
   },
   "health": {
@@ -93,8 +93,8 @@
     "habit": "Step outside before the first screen.",
     "art": "assets/art-4.webp",
     "focal": [
-      0.47,
-      0.48
+      0.3,
+      0.52
     ]
   },
   "compounding": {
@@ -117,8 +117,8 @@
     "habit": "Do the small repeated craft before checking the score.",
     "art": "assets/art-5.webp",
     "focal": [
-      0.78,
-      0.16
+      0.45,
+      0.6
     ]
   }
 };
@@ -321,7 +321,9 @@
       if (!pin && (draft ? i === 2 : i === 0)) node.setAttribute("aria-current","step");
       else node.removeAttribute("aria-current");
     });
-    $("#gate-track").classList.toggle("written",!!pin);
+    const track = $("#gate-track");
+    track.classList.toggle("written", !!pin);
+    track.classList.toggle("awaiting", !!draft && !pin);
     $("#approve-button").disabled = !draft || !!pin || writePending;
     $("#decline-button").disabled = !draft || writePending;
     $("#done-button").disabled = !pin || writePending;
@@ -617,7 +619,7 @@
   }
 
   // The journey is one page and one camera. How far the page is scrolled is where we are in the story:
-  //   0 the touch, 1 the hall, 2 the gate, 3 to 7 the pillars, 8 to 9 the room with all five.
+  //   0 the touch, 1 past his shoulder, 2 over the water, 3 to 7 the pillars, 8 to 9 back at the river.
   // Buttons do not cut to another view; they travel along the same line.
   const HOLD = .34;
   const span=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a))), ease=t=>t*t*(3-2*t);
@@ -657,9 +659,9 @@
   }
   const PHOTO=1.04;
   function placeTouchTarget() {
-    const space=$("#human-space").getBoundingClientRect();if(!space.width)return;
+    const space=$("#human-frame");if(!space.width)return;
     const k=Math.max(space.width/1672,space.height/941)*PHOTO,w=1672*k,h=941*k,panel=$("#opening-panel");
-    panel.style.setProperty("--touch-x",(w*.6395+(space.width-w)*.54)+"px");panel.style.setProperty("--touch-y",(h*.3785+(space.height-h)*.5)+"px");
+    panel.style.setProperty("--touch-x",(w*.781+(space.width-w)*.695)+"px");panel.style.setProperty("--touch-y",(h*.331+(space.height-h)*.5)+"px");
   }
   function show(el,amount) {
     const v=Math.round(amount*100)/100;if(el.shown===v)return;el.shown=v;
@@ -678,7 +680,9 @@
     const time=performance.now(),dt=Math.min(.1,(time-followed)/1000),worldOn=document.body.classList.contains("world-on");followed=time;
     if(inWorld) {
       const gone=ease(span(s,.015,.26)),words=$("#opening-words");
-      show(words,1-gone);words.style.transform=gone?"translate3d("+(-46*gone)+"px,0,0)":"";
+      show(words,1-gone);
+      // On a phone the paper under the words stays until the picture has opened down to the bottom.
+      show($("#opening-shade"),phone?1-ease(span(s,.16,.44)):1-gone);words.style.transform=gone?"translate3d("+(-46*gone)+"px,0,0)":"";
       keys.forEach((key,i)=>{
         // While the page travels by itself the words step aside at once and only the destination speaks,
         // so nobody watches a whole roadmap rush past.
@@ -762,13 +766,14 @@
     if(inWorld&&!document.body.classList.contains("world-on")) {
       const request=++openingRequest;
       $("#opening-panel").classList.add("waiting");
-      await Promise.race([worldReady,new Promise(done=>setTimeout(done,6000))]);
+      // A prepared world is usable before its two-frame visual reveal.
+      const ready=await Promise.race([worldReady,new Promise(done=>setTimeout(()=>done(false),6000))]);
       $("#opening-panel").classList.remove("waiting");
       if(request!==openingRequest)return;
-      if(!document.body.classList.contains("world-on"))useWorld(false);
+      if(!ready)useWorld(false);
     }
     if(!inWorld){goToChapter(0);return;}
-    // The touch, five lights, the gate, and through.
+    // The touch, past his shoulder, over the water, and into the first place.
     travel([[2.3,1],[7.3,2],[10.2,3]],land(chapterRefs.get(keys[0]).title));
   }
   function showOpening() {halt();jump(0);follow(0);land($("#begin-journey"))();}
@@ -788,7 +793,7 @@
     halt();inWorld=on;document.body.classList.toggle("journey-3d",on);
     if(!on){
       document.body.classList.remove("world-on");window.VisionWorld?.stop();
-      for(const el of [$("#opening-words"),$("#finale-panel"),...[...chapterRefs.values()].map(r=>r.panel)]){el.shown=undefined;el.style.opacity="";el.style.visibility="";el.style.transform="";}
+      for(const el of [$("#opening-words"),$("#opening-shade"),$("#finale-panel"),...[...chapterRefs.values()].map(r=>r.panel)]){el.shown=undefined;el.style.opacity="";el.style.visibility="";el.style.transform="";}
       chapterRefs.forEach(r=>{r.shift=0;r.gate=1;});
     }
     measure();
@@ -797,9 +802,8 @@
     follow(story());
     if(!on||!window.VisionWorld)return;
     worldReady=window.VisionWorld.prepare({
-      canvas:$("#world"),names:shortNames,scale:PHOTO,story,onFrame:follow,
+      canvas:$("#world"),names:shortNames,story,onFrame:follow,
       visible:()=>window.scrollY<boardTop,
-      photoRect:()=>{const s=$("#human-space");return {left:0,top:0,width:s.offsetWidth,height:s.offsetHeight};},
       onLost:()=>{if(inWorld)useWorld(false);}
     }).then(ok=>{
       if(!ok||!inWorld)return ok;
@@ -913,15 +917,15 @@
   }
   function drawWallpaper(ctx,images) {
     const w=1080,h=1350,margin=28,gap=12,inner=w-margin*2;
-    ctx.fillStyle="#0d0d0f";ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#f5f6ef";ctx.fillRect(0,0,w,h);
     const halo=ctx.createRadialGradient(w*.85,24,0,w*.85,24,w*.8);
-    halo.addColorStop(0,"rgba(183,137,55,.2)");halo.addColorStop(1,"rgba(0,0,0,0)");
-    ctx.fillStyle=halo;ctx.fillRect(0,0,w,130);
+    halo.addColorStop(0,"rgba(235,196,118,.26)");halo.addColorStop(1,"rgba(235,196,118,0)");
+    ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
     ctx.strokeStyle="rgba(234,214,158,.18)";ctx.lineWidth=1;
     for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(930,30,145+i*64,40+i*23,-.38,0,Math.PI*2);ctx.stroke();}
-    ctx.fillStyle="#f6f1e7";ctx.font='47px "Fraunces Local", Georgia';
+    ctx.fillStyle="#103934";ctx.font='47px "Fraunces Local", Georgia';
     ctx.fillText("2027 Living Vision Board",margin,64);
-    ctx.fillStyle="#d8ccba";ctx.font="21px Arial";ctx.fillText("Five Pillars for a Deliberate Year",margin,100);
+    ctx.fillStyle="#36554f";ctx.font="21px Arial";ctx.fillText("Five Pillars for a Deliberate Year",margin,100);
     ctx.fillStyle="#c9a227";ctx.fillRect(margin,117,inner,1);
     const top=132,row=315,lowerY=top+row*2+gap*2,lowerH=h-lowerY-margin;
     const left=Math.round((inner-gap)*7/12),right=inner-gap-left;
@@ -937,8 +941,8 @@
       ctx.save();
       ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();
       drawCover(ctx,img,r.x,r.y,r.w,r.h,p.focal);
-      const fade=ctx.createLinearGradient(0,r.y+r.h*.40,0,r.y+r.h);
-      fade.addColorStop(0,"rgba(0,0,0,0)");fade.addColorStop(.48,"rgba(0,0,0,.64)");fade.addColorStop(1,"rgba(0,0,0,.97)");
+      const fade=ctx.createLinearGradient(0,r.y+r.h*(i===0||i>2?.46:.32),0,r.y+r.h);
+      fade.addColorStop(0,"rgba(246,247,239,0)");fade.addColorStop(.36,"rgba(246,247,239,.72)");fade.addColorStop(.58,"rgba(246,247,239,.94)");fade.addColorStop(1,"rgba(246,247,239,.98)");
       ctx.fillStyle=fade;ctx.fillRect(r.x,r.y,r.w,r.h);
       const x=r.x+20,max=r.w-40;
       const titleFont=i===0?39:27,titleStep=i===0?44:31;
@@ -948,16 +952,16 @@
       const habit=textLines(ctx,p.habit,max);
       const habitStep=i===0?26:23;
       const base=r.y+r.h-52-(habit.length-1)*habitStep;
-      ctx.fillStyle="#e3d9c8";writeLines(ctx,habit,x,base,habitStep);
-      ctx.font=titleFont+'px "Fraunces Local", Georgia';ctx.fillStyle="#fff9ed";
+      ctx.fillStyle="#1c443f";writeLines(ctx,habit,x,base,habitStep);
+      ctx.font=titleFont+'px "Fraunces Local", Georgia';ctx.fillStyle="#0c3534";
       writeLines(ctx,title,x,base-14-titleStep-(title.length-1)*titleStep,titleStep);
       const dy=r.y+r.h-23;
       for(let j=0;j<4;j++){
         ctx.beginPath();ctx.arc(x+5+j*17,dy,4.5,0,Math.PI*2);
-        ctx.fillStyle=checks[key][j]?"#e2bd54":"#5f5a4d";ctx.fill();
-        ctx.strokeStyle=checks[key][j]?"#e2bd54":"#a89d84";ctx.lineWidth=1;ctx.stroke();
+        ctx.fillStyle=checks[key][j]?"#966517":"#fffef7";ctx.fill();
+        ctx.strokeStyle=checks[key][j]?"#75490d":"#47665f";ctx.lineWidth=1;ctx.stroke();
       }
-      ctx.font="14px Arial";ctx.fillStyle="#e2d7c4";ctx.fillText(count(key)+" of 4",x+75,dy+5);
+      ctx.font="14px Arial";ctx.fillStyle="#1c443f";ctx.fillText(count(key)+" of 4",x+75,dy+5);
       ctx.restore();
       ctx.strokeStyle="rgba(223,186,111,.45)";ctx.lineWidth=1;ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);
     });

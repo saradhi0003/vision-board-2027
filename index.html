@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101110">
+  <meta name="theme-color" content="#edf5ee">
   <meta name="description" content="Five pillars for a deliberate year. A private vision board that asks before it writes.">
   <meta property="og:title" content="2027 Living Vision Board">
   <meta property="og:description" content="Five Pillars for a Deliberate Year">
@@ -34,9 +34,9 @@
     <div class="world-holder" aria-hidden="true"><div class="world-stage"><canvas id="world" class="world"></canvas><div class="veil" id="veil"></div></div></div>
     <section id="journey-opening" class="journey-opening" aria-labelledby="opening-title">
       <div class="opening-panel" id="opening-panel">
-        <div class="human-space" id="human-space" aria-hidden="true"><img class="human-frame" id="human-frame" src="assets/human.webp" alt="" width="1672" height="941" fetchpriority="high"></div>
+        <div class="human-space" id="human-space" aria-hidden="true"><img class="human-frame" id="human-frame" src="assets/river.webp" alt="" width="1672" height="941" fetchpriority="high"></div>
+        <div class="opening-shade" id="opening-shade" aria-hidden="true"></div>
         <div class="opening-words" id="opening-words">
-          <div class="opening-shade" aria-hidden="true"></div>
           <div class="touch-target" aria-hidden="true"><span></span><span></span><span></span></div>
           <div class="opening-content">
             <p class="journey-eyebrow">A year in the making</p>
@@ -45,7 +45,7 @@
             <button class="begin-journey" type="button" id="begin-journey"><span class="begin-circle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 8 7-8 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Touch to begin<small>Click anywhere, or scroll</small></span></button>
             <a class="try-step" href="#gate-title" id="try-step">Try “Draft my next step” <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
           </div>
-          <div class="opening-bottom"><span>Board built with OpenAI</span><span>3D journey with other tools</span></div>
+          <div class="opening-bottom"><span>Board built with OpenAI</span><span>3D journey with OpenAI and other tools</span></div>
         </div>
       </div>
     </section>
@@ -79,7 +79,12 @@
         <ol class="gate-track" aria-label="Approval workflow" id="gate-track">
           <li data-stage="draft"><span class="gate-point" aria-hidden="true"></span><span>Draft</span></li>
           <li data-stage="rule"><span class="gate-point" aria-hidden="true"></span><span>Rule</span></li>
-          <li data-stage="yes"><span class="gate-point" aria-hidden="true"></span><span>Your yes</span></li>
+          <li data-stage="yes"><span class="gate-point" aria-hidden="true"></span><span>Your yes</span>
+            <svg class="decision-door" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+              <path d="M5 29V14a11 11 0 0 1 22 0v15M2 29h28"/>
+              <path class="door-leaf" d="M9 29V14a7 7 0 0 1 14 0v15Z"/>
+              <path class="door-check" d="m13 19 4 4 8-10"/>
+            </svg></li>
           <li data-stage="written"><span class="gate-point" aria-hidden="true"></span><span>Written</span></li>
         </ol>
         <div class="gate-body">
@@ -141,7 +146,7 @@
       <div class="year-grid" id="year-grid"></div>
       <p class="storage-note" id="storage-note">Progress and approved steps are saved on this device.</p>
     </section>
-    <footer><span>Board built with OpenAI · 3D journey with other tools</span></footer>
+    <footer><span>Board built with OpenAI · 3D journey with OpenAI and other tools</span></footer>
   </div>
   </main>
   <button type="button" class="journey-text-button film-skip" id="film-skip">Skip intro</button>
